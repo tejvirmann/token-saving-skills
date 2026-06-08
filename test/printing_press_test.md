@@ -1,4 +1,4 @@
-# CLI Generator Skill — Test Procedure
+# Printing Press Skill — Test Procedure
 
 One live invocation, then you actually run what it built. The proof is in execution, not in reading the scaffold.
 

@@ -1,83 +1,67 @@
 ---
 name: graphify
-description: Maps a codebase into a lightweight text knowledge graph (nodes, edges, clusters, entry points) so you can navigate structure without grepping. Invoke with /graphify.
+description: Builds a persistent knowledge graph of the codebase using AST parsing — zero LLM tokens during build. Run once, reuse forever. Reads graphify-out/GRAPH_REPORT.md instead of grepping files. Invoke with /graphify.
 ---
 
 # Graphify
 
-When `/graphify` is typed, map the codebase into a lightweight knowledge graph printed as text. No grepping needed.
+Wraps the `graphify` CLI (`pip install graphifyy`) to build a persistent, AST-based knowledge graph. Code structure is extracted programmatically — zero LLM tokens spent on the build. The saved graph is then read instead of grepping or reading files one-by-one.
 
-## What to produce
+## On `/graphify` or when asked about codebase structure
 
-Read the project files and output:
+Run these steps via bash tool calls:
 
-```
-NODES
-  <file or symbol> — <one-line purpose>
-  ...
-
-EDGES
-  <A> → <B>  [<relationship>] (EXTRACTED|INFERRED|AMBIGUOUS)
-  ...
-
-CLUSTERS
-  <group name>: <file1>, <file2>, ...
-  ...
-
-ENTRY POINTS
-  <file/function> — <why it's an entry point>
+### 1. Ensure the tool is installed
+```bash
+which graphify 2>/dev/null || { which uv 2>/dev/null && uv tool install graphifyy || pip install graphifyy; }
 ```
 
-## Rules
-
-- Nodes = files, exported functions, key types/classes
-- Edges = imports, calls, extends, uses
-- Tag every edge by confidence: EXTRACTED (seen directly in import/call), INFERRED (pattern-based guess, e.g. naming convention), AMBIGUOUS (low confidence, needs verification) — an honest audit trail beats a confident wrong one
-- Clusters = logical groups (auth, db, api, ui, utils)
-- Entry points = CLI commands, route handlers, main(), exports used externally
-- Skip: test files, generated files, lock files (unless asked)
-- If the codebase is large, focus on the directory or module the user specifies
-
-## Variants
-
-`/graphify` — full project graph (summarized for large repos)  
-`/graphify <path>` — graph for a specific file or directory  
-`/graphify deps` — dependency graph only (what imports what)  
-`/graphify calls` — call graph only (what calls what)
-
-## Example output
-
+### 2. Build or update the graph
+```bash
+graphify .
 ```
-NODES
-  src/auth/session.ts — manages user session tokens
-  src/api/routes.ts — defines HTTP route handlers
-  src/db/client.ts — database connection pool
+Replace `.` with a specific path if the user specified one (e.g. `graphify src/auth/`).
 
-EDGES
-  src/api/routes.ts → src/auth/session.ts  [uses: validateSession] (EXTRACTED)
-  src/api/routes.ts → src/db/client.ts  [uses: query] (EXTRACTED)
-  src/auth/session.ts → src/auth/middleware.ts  [related by naming] (INFERRED)
+The tool writes three files:
+- `graphify-out/GRAPH_REPORT.md` — highlights: key concepts, surprising connections, suggested queries — **read this first**
+- `graphify-out/graph.json` — the full graph, queryable for specific node/edge/path lookups
+- `graphify-out/graph.html` — browser-viewable visualization; tell the user to open it
 
-CLUSTERS
-  auth: session.ts, middleware.ts
-  api: routes.ts, handlers.ts
+The tool handles its own incremental cache — safe to re-run; only re-processes files that changed since the last run.
 
-ENTRY POINTS
-  src/api/routes.ts — Express app mounts here
-```
+### 3. Read the report and summarize
+After the build, read `graphify-out/GRAPH_REPORT.md` and give the user a 2-3 sentence summary of what the graph found — key modules, notable connections, anything surprising. Then tell them they can ask structural questions without further file reads.
+
+## Using the graph instead of grepping
+
+**Before reading multiple source files or running grep to answer a structural or navigational question:**
+
+1. Check if `graphify-out/GRAPH_REPORT.md` exists.
+2. If yes — read it and answer from the graph. Do not read individual source files for questions the graph already answers (what imports what, where X is defined, which modules cluster together, entry points).
+3. If no — build the graph first, then read the report.
+
+Use `graphify-out/graph.json` for targeted lookups the report doesn't cover (e.g. exact callsites of a specific function, all edges from a specific node).
+
+## Staleness and rebuild
+
+The tool caches internally — just re-run `graphify <path>` and it only re-processes changed files. If the graph looks stale after a large refactor, delete `graphify-out/` and re-run for a clean build.
 
 ## Install
 
+**Prerequisite — install the `graphify` CLI once:**
 ```bash
-# Per-project (native)
-mkdir -p .opencode/skills/graphify
-cp SKILL.md .opencode/skills/graphify/SKILL.md
-
-# Global (native)
-mkdir -p ~/.config/opencode/skills/graphify
-cp SKILL.md ~/.config/opencode/skills/graphify/SKILL.md
+uv tool install graphifyy    # recommended: handles PATH automatically
+# or: pipx install graphifyy
+# or: pip install graphifyy  (may need PATH setup on Mac/Linux)
 ```
 
-`.claude/skills/graphify/SKILL.md` also works — OpenCode reads Claude-compatible skill paths directly.
+**Skill file locations (drop this SKILL.md into one of these):**
+```
+.opencode/skills/graphify/SKILL.md      (project, OpenCode native)
+~/.config/opencode/skills/graphify/SKILL.md  (global)
+.claude/skills/graphify/SKILL.md        (Claude-compat path — what this repo symlinks to)
+```
 
-For `/graphify` to work as a literal typed command (not just natural-language triggering), also add `.opencode/commands/graphify.md` — see [.opencode/commands/](../../.opencode/commands/).
+For the `/graphify` literal typed command, also add `.opencode/commands/graphify.md` — see [.opencode/commands/](../../.opencode/commands/).
+
+**Tip:** `graphify install --platform opencode` generates an official SKILL.md with a `references/` sidecar for deeper queries — use that for production installs.

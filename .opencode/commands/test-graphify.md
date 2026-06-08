@@ -1,13 +1,17 @@
 ---
-description: Self-run the graphify test against the current directory — works in any code repo, not just this one
+description: Self-run the graphify test — install the CLI if needed, build the graph, verify graphify-out/ was created, and confirm structural questions can be answered from the saved graph without grepping
 ---
-Run a self-contained test of the graphify skill against the CURRENT directory (`.`). This command is portable — it targets wherever you are, so run it from inside any real code repo (this one or your own).
+Run a self-contained test of the graphify skill, end to end, in this one response. Run this from inside any real code repo.
 
-1. Load and follow the graphify skill to map `.`.
-2. Self-check and report a PASS/FAIL table against:
-   - All four sections appear in one shot: NODES, EDGES, CLUSTERS, ENTRY POINTS
-   - Every edge ends in a confidence tag: (EXTRACTED|INFERRED|AMBIGUOUS)
-   - Spot-check at least 3 listed nodes — actually read or glob those paths and confirm they exist with the stated purpose
-   - Clusters group by function/purpose, not alphabetically
+1. Check if `graphify` is installed: `which graphify 2>/dev/null || echo NOT_FOUND`. If not found, install it: `uv tool install graphifyy || pip install graphifyy`.
+2. Run `graphify .` via bash to build the graph for the current directory.
+3. Verify the output: check that `graphify-out/GRAPH_REPORT.md` and `graphify-out/graph.json` both exist and are non-empty.
+4. Read `graphify-out/GRAPH_REPORT.md` and answer: "What are the 3 most important modules in this codebase and how do they connect?" — do NOT read any source files to answer; use only the graph.
+5. Report a PASS/FAIL table:
+   - graphify CLI was available (installed or already present)
+   - `graphify .` ran without errors
+   - `graphify-out/GRAPH_REPORT.md` exists and is non-empty
+   - `graphify-out/graph.json` exists and is non-empty
+   - The structural question was answered using only the graph file (no source-file reads)
 
-Show the table, then the raw graph output.
+Show the table and the answer to the structural question.
