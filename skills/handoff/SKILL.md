@@ -31,6 +31,9 @@ Output a markdown block with this structure:
 
 ### Context that would be lost
 <anything not in code or git history: decisions made, things ruled out, why>
+
+### Suggested skills
+<skills the next session should invoke, and why>
 ```
 
 ## Rules
@@ -39,7 +42,9 @@ Output a markdown block with this structure:
 - "Next step" must be actionable — start with a verb.
 - If a file is unchanged and stable, omit it.
 - Keep the whole doc under 300 words.
-- After generating, offer to save it as `HANDOFF.md` in the project root.
+- Don't duplicate content already captured elsewhere (PRDs, plans, issues, commits, diffs) — reference it by path or URL instead.
+- Redact secrets, API keys, passwords, tokens, and PII before writing anything to disk.
+- Save to the OS temp directory, not the project workspace — then tell the user the path.
 
 ## Usage
 
@@ -52,11 +57,15 @@ The agent reads the current conversation, open files, and git status, then fills
 ## Install
 
 ```bash
-# Per-project
+# Per-project (native)
 mkdir -p .opencode/skills/handoff
-cp skill.md .opencode/skills/handoff/SKILL.md
+cp SKILL.md .opencode/skills/handoff/SKILL.md
 
-# Global
+# Global (native)
 mkdir -p ~/.config/opencode/skills/handoff
-cp skill.md ~/.config/opencode/skills/handoff/SKILL.md
+cp SKILL.md ~/.config/opencode/skills/handoff/SKILL.md
 ```
+
+`.claude/skills/handoff/SKILL.md` also works — OpenCode reads Claude-compatible skill paths directly.
+
+For `/handoff` to work as a literal typed command (not just natural-language triggering), also add `.opencode/commands/handoff.md` — see [.opencode/commands/](../../.opencode/commands/).

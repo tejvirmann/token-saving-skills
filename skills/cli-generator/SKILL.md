@@ -52,11 +52,15 @@ Generates a `notes` CLI with `list`, `add`, `search` commands backed by a local 
 ## Install
 
 ```bash
-# Per-project
+# Per-project (native)
 mkdir -p .opencode/skills/cli-generator
-cp skill.md .opencode/skills/cli-generator/SKILL.md
+cp SKILL.md .opencode/skills/cli-generator/SKILL.md
 
-# Global
+# Global (native)
 mkdir -p ~/.config/opencode/skills/cli-generator
-cp skill.md ~/.config/opencode/skills/cli-generator/SKILL.md
+cp SKILL.md ~/.config/opencode/skills/cli-generator/SKILL.md
 ```
+
+`.claude/skills/cli-generator/SKILL.md` also works — OpenCode reads Claude-compatible skill paths directly.
+
+For `/generate-cli` to work as a literal typed command (not just natural-language triggering), also add `.opencode/commands/generate-cli.md` — see [.opencode/commands/](../../.opencode/commands/).

@@ -17,7 +17,7 @@ NODES
   ...
 
 EDGES
-  <A> → <B>  [<relationship>]
+  <A> → <B>  [<relationship>] (EXTRACTED|INFERRED|AMBIGUOUS)
   ...
 
 CLUSTERS
@@ -32,6 +32,7 @@ ENTRY POINTS
 
 - Nodes = files, exported functions, key types/classes
 - Edges = imports, calls, extends, uses
+- Tag every edge by confidence: EXTRACTED (seen directly in import/call), INFERRED (pattern-based guess, e.g. naming convention), AMBIGUOUS (low confidence, needs verification) — an honest audit trail beats a confident wrong one
 - Clusters = logical groups (auth, db, api, ui, utils)
 - Entry points = CLI commands, route handlers, main(), exports used externally
 - Skip: test files, generated files, lock files (unless asked)
@@ -53,8 +54,9 @@ NODES
   src/db/client.ts — database connection pool
 
 EDGES
-  src/api/routes.ts → src/auth/session.ts  [uses: validateSession]
-  src/api/routes.ts → src/db/client.ts  [uses: query]
+  src/api/routes.ts → src/auth/session.ts  [uses: validateSession] (EXTRACTED)
+  src/api/routes.ts → src/db/client.ts  [uses: query] (EXTRACTED)
+  src/auth/session.ts → src/auth/middleware.ts  [related by naming] (INFERRED)
 
 CLUSTERS
   auth: session.ts, middleware.ts
@@ -67,11 +69,15 @@ ENTRY POINTS
 ## Install
 
 ```bash
-# Per-project
+# Per-project (native)
 mkdir -p .opencode/skills/graphify
-cp skill.md .opencode/skills/graphify/SKILL.md
+cp SKILL.md .opencode/skills/graphify/SKILL.md
 
-# Global
+# Global (native)
 mkdir -p ~/.config/opencode/skills/graphify
-cp skill.md ~/.config/opencode/skills/graphify/SKILL.md
+cp SKILL.md ~/.config/opencode/skills/graphify/SKILL.md
 ```
+
+`.claude/skills/graphify/SKILL.md` also works — OpenCode reads Claude-compatible skill paths directly.
+
+For `/graphify` to work as a literal typed command (not just natural-language triggering), also add `.opencode/commands/graphify.md` — see [.opencode/commands/](../../.opencode/commands/).
