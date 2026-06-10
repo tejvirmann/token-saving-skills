@@ -36,15 +36,32 @@ After the build, read `graphify-out/GRAPH_REPORT.md` and give the user a 2-3 sen
 
 **Before reading multiple source files or running grep to answer a structural or navigational question:**
 
-1. Check if `graphify-out/GRAPH_REPORT.md` exists.
-2. If yes — read it and answer from the graph. Do not read individual source files for questions the graph already answers (what imports what, where X is defined, which modules cluster together, entry points).
-3. If no — build the graph first, then read the report.
+1. Check if `graphify-out/graph.json` exists.
+2. If yes — answer from the graph using the CLI below. Do not read individual source files for questions the graph already answers.
+3. If no — build the graph first (see above), then answer from it.
 
-Use `graphify-out/graph.json` for targeted lookups the report doesn't cover (e.g. exact callsites of a specific function, all edges from a specific node).
+All of these are local, instant, zero-LLM-cost lookups against `graphify-out/graph.json` — no file reads needed:
+
+- `graphify query "<question>"` — natural-language structural question. BFS traversal from the best-matching node(s), returns the relevant subgraph (nodes + edges), capped at `--budget` tokens (default 2000). Use `--dfs` to trace one path deeply instead of broadly.
+- `graphify explain "<name>"` — what is this thing and what's directly connected to it (source location, type, community, all in/out edges with relation labels).
+- `graphify path "<A>" "<B>"` — is there a connection between A and B, and how (shortest-path chain of edges)?
+- `graphify affected "<name>"` — what depends on / would break if this changes (reverse traversal; `--relation` and `--depth` to tune scope).
+
+For a first read of the whole codebase (overview, key modules, surprising connections), read `graphify-out/GRAPH_REPORT.md` instead — it's a pre-written summary of the same graph.
 
 ## Staleness and rebuild
 
 The tool caches internally — just re-run `graphify <path>` and it only re-processes changed files. If the graph looks stale after a large refactor, delete `graphify-out/` and re-run for a clean build.
+
+## Cleanup
+
+`graphify-out/` is generated output (gitignore it). To remove it entirely:
+```bash
+rm -rf graphify-out/
+```
+Re-running `/graphify .` afterward does a fresh full build (no cache to resume from).
+
+To also remove the installed `graphify` skill files from any agent platforms, use `graphify uninstall --purge` instead — this deletes `graphify-out/` too.
 
 ## Install
 

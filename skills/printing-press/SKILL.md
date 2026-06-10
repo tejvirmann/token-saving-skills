@@ -1,11 +1,11 @@
 ---
 name: printing-press
-description: Scaffolds a minimal agent-native CLI tool from a name or API description. Produces bash or Python with --help, exit codes, and --json output. Invoke with /generate-cli <name>.
+description: Scaffolds a minimal agent-native CLI tool from a name or API description. Produces bash or Python with --help, exit codes, and --json output. Invoke with /printing-press <name>.
 ---
 
 # Printing Press
 
-When `/generate-cli <name>` is typed, scaffold a minimal, agent-native CLI tool.
+When `/printing-press <name>` is typed, scaffold a minimal, agent-native CLI tool.
 
 ## What to produce
 
@@ -38,16 +38,16 @@ Default to **bash** for simple tools, **Python** for tools needing JSON, HTTP, o
 ## Example
 
 ```
-/generate-cli notes
+/printing-press notes
 ```
 
 Generates a `notes` CLI with `list`, `add`, `search` commands backed by a local text file.
 
 ## Variants
 
-`/generate-cli <name>` — interactive, asks clarifying questions first  
-`/generate-cli <name> from <url>` — reverse-engineer a CLI from an API docs URL  
-`/generate-cli <name> --dry-run` — print the plan without writing files
+`/printing-press <name>` — interactive, asks clarifying questions first  
+`/printing-press <name> from <url>` — reverse-engineer a CLI from an API docs URL  
+`/printing-press <name> --dry-run` — print the plan without writing files
 
 ## Install
 
@@ -63,4 +63,4 @@ cp SKILL.md ~/.config/opencode/skills/printing-press/SKILL.md
 
 `.claude/skills/printing-press/SKILL.md` also works — OpenCode reads Claude-compatible skill paths directly.
 
-For `/generate-cli` to work as a literal typed command (not just natural-language triggering), also add `.opencode/commands/generate-cli.md` — see [.opencode/commands/](../../.opencode/commands/).
+For `/printing-press` to work as a literal typed command (not just natural-language triggering), also add `.opencode/commands/printing-press.md` — see [.opencode/commands/](../../.opencode/commands/).

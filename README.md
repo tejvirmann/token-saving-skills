@@ -14,8 +14,9 @@ Each skill is a single `SKILL.md` file. Drop it in and use it — no build step,
 |-------|---------|-------------|-------------------|--------|
 | [caveman](skills/caveman/SKILL.md) | `/caveman` | Switches the agent to terse, fragment-based output for the session | Strips filler, preamble, and trailing summaries — ~75% output reduction | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman/blob/main/skills/caveman/SKILL.md) · [mattpocock/skills](https://github.com/mattpocock/skills/blob/main/skills/productivity/caveman/SKILL.md) |
 | [handoff](skills/handoff/SKILL.md) | `/handoff` | Compresses the current session into a structured <300 word doc to resume in a new session | Eliminates re-reading long conversation history — one doc replaces the entire context window | [mattpocock/skills](https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md) · [video](https://youtu.be/dtAJ2dOd3ko) |
-| [graphify](skills/graphify/SKILL.md) | `/graphify` | Builds a persistent knowledge graph via AST parsing (`graphify` CLI, zero LLM tokens). Agent reads `graphify-out/GRAPH_REPORT.md` instead of grepping. | Build once — graph persists across sessions. Structural questions answered from the saved file at near-zero cost. | [safishamsi/graphify](https://github.com/safishamsi/graphify) (`pip install graphifyy`) |
-| [printing-press](skills/printing-press/SKILL.md) | `/generate-cli <name>` | Scaffolds a minimal agent-native CLI with `--json` output and typed exit codes | One-time cost: the LLM writes the tool once, then deterministic code does the work on every future call — no re-reasoning, just JSON in/out | [printingpress.dev](https://printingpress.dev) · [mvanhorn/cli-printing-press](https://github.com/mvanhorn/cli-printing-press/blob/main/skills/printing-press/SKILL.md) (upstream skill is named `printing-press`) |
+| [graphify](skills/graphify/SKILL.md) | `/graphify` | Builds a persistent knowledge graph via AST parsing (`graphify` CLI, zero LLM tokens). Agent answers structural questions with `graphify query`/`explain`/`path`/`affected` instead of grepping. | Build once — graph persists across sessions. Every follow-up question is an instant local graph lookup at zero LLM cost. | [safishamsi/graphify](https://github.com/safishamsi/graphify) (`pip install graphifyy`) |
+| [printing-press](skills/printing-press/SKILL.md) | `/printing-press <name>` | Scaffolds a minimal agent-native CLI with `--json` output and typed exit codes | One-time cost: the LLM writes the tool once, then deterministic code does the work on every future call — no re-reasoning, just JSON in/out | [printingpress.dev](https://printingpress.dev) · [mvanhorn/cli-printing-press](https://github.com/mvanhorn/cli-printing-press/blob/main/skills/printing-press/SKILL.md) (upstream skill is named `printing-press`) |
+| hermes *(proposed)* | `/hermes`, `/hermes super` | Watches for a workflow that just worked and that the user is happy with, then offers (or in super mode, auto-creates) a new skill for it | Turns one-off successful reasoning into a reusable `SKILL.md` — future sessions invoke the skill directly instead of re-deriving the same steps | — |
 
 ---
 
@@ -50,20 +51,26 @@ Prerequisite: `uv tool install graphifyy` (or `pipx install graphifyy` / `pip in
 ```
 
 Shells out to the `graphify` CLI — AST parsing, zero LLM tokens during build. Writes three files:
-- `graphify-out/GRAPH_REPORT.md` — key concepts and connections; the agent reads this instead of grepping
-- `graphify-out/graph.json` — full queryable graph for targeted lookups
+- `graphify-out/GRAPH_REPORT.md` — overview: key concepts, connections, suggested questions; read once after building
+- `graphify-out/graph.json` — full graph, used by the query commands below
 - `graphify-out/graph.html` — open in any browser for an interactive visualization
 
 **The mental model — build once, query forever:**
-Run `/graphify .` once. The graph is saved to disk and survives session restarts. On every future structural question ("where is X defined?", "what imports Y?", "how do these modules connect?") the agent reads `graphify-out/GRAPH_REPORT.md` — zero additional file reads, zero re-reasoning. Re-run only when the codebase changes (the tool handles its own incremental cache — only re-processes files that changed).
+Run `/graphify .` once. The graph is saved to disk and survives session restarts. On every future structural question, the agent runs a CLI lookup against `graph.json` instead of grepping or reading files — instant, local, zero LLM cost:
+- `graphify query "<question>"` — natural-language structural question, returns the relevant subgraph
+- `graphify explain "<name>"` — what a node is and what's connected to it
+- `graphify path "<A>" "<B>"` — how (or whether) two things are connected
+- `graphify affected "<name>"` — what depends on / breaks if this changes
+
+Re-run `/graphify .` only when the codebase changes (the tool handles its own incremental cache — only re-processes files that changed).
 
 ---
 
 **printing-press**
 ```
-/generate-cli notes                        # interactive scaffolding
-/generate-cli notes from https://api.example.com/docs   # reverse-engineer from API docs
-/generate-cli notes --dry-run              # preview plan only
+/printing-press notes                        # interactive scaffolding
+/printing-press notes from https://api.example.com/docs   # reverse-engineer from API docs
+/printing-press notes --dry-run              # preview plan only
 ```
 Produces a bash or Python CLI with `--help`, `--json`, and typed exit codes so agents can parse output efficiently in future turns.
 
@@ -72,32 +79,48 @@ Normally an agent re-derives the same answer every time you ask (parsing, search
 
 ---
 
+**hermes** *(proposed — not yet built)*
+```
+/hermes          # ask before saving a finished workflow as a skill
+/hermes super    # auto-save when warranted, no asking
+/hermes off      # disable
+```
+After finishing a multi-step task that went well — and the user signals they're happy with it ("perfect", "exactly", moving on without correction) — hermes mode asks: *"That worked well — want me to save it as a skill?"*
+
+`/hermes super` skips the question: it creates the skill itself the moment it judges the workflow reusable, but always reports what it added (name, trigger, file path, one-line description) so nothing lands silently.
+
+In either mode, any skill hermes writes follows this repo's format — minimal frontmatter (`name` + one-line `description` with trigger), terse rules/workflow, no padding — so new skills stay as efficient as the ones above.
+
+---
+
 ## Testing
 
 Each skill gets one cheap, single-purpose test — designed so anyone with OpenCode can run it, see the result for themselves, and be convinced without burning many tokens. No multi-run suites; one comparison or one live invocation is enough to "see the power."
 
+Tests live next to the skills they cover, in `skills/tests/<name>/SKILL.md`. Results are written to `skills/tests/results/<name>.md` (generated, gitignored — not committed).
+
 ### Fastest path — type it and get a self-report
 
-Each skill ships a paired self-test command — type it into OpenCode's prompt line and the agent runs the whole procedure itself, then reports a PASS/FAIL table inline. No script, no manual checklist-following:
+Each skill under test has a paired self-test command — type it into OpenCode's (or Claude Code's) prompt line and the agent first explains in 1-2 sentences what's being measured and where the proof will land, then runs the whole procedure itself, reports a before/after table inline, and saves it to `skills/tests/results/<name>.md`:
 
 ```
-/test-caveman         # runs the A/B itself, reports the word-count delta
-/test-handoff         # plants a fake secret, generates the doc, self-checks redaction
-/test-graphify        # maps the CURRENT directory — run it from any code repo, not just this one
+/test-caveman            # runs the A/B itself, reports the word-count delta
+/test-handoff            # plants a fake secret, generates the doc, self-checks redaction
+/test-graphify           # maps the CURRENT directory — run it from any code repo, not just this one
 /test-printing-press     # scaffolds a CLI, then actually executes it and checks --help/--json/exit codes
 ```
 
-These are the same checks described below, just packaged so you don't have to drive them by hand. The detailed procedures and checklists (`test/*_test.md`) remain useful if you want to verify a step yourself or understand exactly what "convincing" means for each skill.
+The full procedures and checklists live in `skills/tests/<name>/SKILL.md` if you want to verify a step yourself or understand exactly what "convincing" means for each skill.
 
-### caveman — automated before/after ([test/caveman_test.py](test/caveman_test.py))
+### caveman — automated before/after ([skills/tests/caveman/SKILL.md](skills/tests/caveman/SKILL.md))
 
-Measures word-count reduction across 2 prompts. Runs each one twice via `opencode run` (plain vs `/caveman <prompt>`) in fresh sessions, then writes a side-by-side comparison. No API key — uses your existing OpenCode auth.
+Measures word-count reduction across 2 prompts (in-session A/B), or run the standalone script for a multi-session comparison via `opencode run` (plain vs `/caveman <prompt>`), no API key needed:
 
 ```bash
-python3 test/caveman_test.py
+python3 skills/tests/caveman/caveman_test.py
 
 # If your default OpenCode model doesn't support tool use (needed to load skills):
-OPENCODE_TEST_MODEL=openrouter/anthropic/claude-sonnet-4.6 python3 test/caveman_test.py
+OPENCODE_TEST_MODEL=openrouter/anthropic/claude-sonnet-4.6 python3 skills/tests/caveman/caveman_test.py
 ```
 
 ```
@@ -108,22 +131,22 @@ OPENCODE_TEST_MODEL=openrouter/anthropic/claude-sonnet-4.6 python3 test/caveman_
 ...
 Total: 549 → 196 words  (64% reduction)
 
-Results saved to test/results.md
+Results saved to skills/tests/results/caveman.md
 ```
 
-`test/results.md` contains the full word-count table plus the actual response text for each side — read them side by side and judge for yourself.
+`skills/tests/results/caveman.md` contains the full word-count table plus the actual response text for each side — read them side by side and judge for yourself.
 
-### handoff — single invocation + checklist ([test/handoff_test.md](test/handoff_test.md))
+### handoff — size comparison + checklist ([skills/tests/handoff/SKILL.md](skills/tests/handoff/SKILL.md))
 
-Plant a fake secret in conversation, run `/handoff`, then check: did it save outside the project, redact the secret, and include a "suggested skills" section? Open the doc in a fresh session and confirm it resumes the work with zero re-explaining.
+Plant a fake secret in conversation, run `/handoff`, and measure the generated doc's size against the scenario it replaces (before/after table). Then check: did it save outside the project, redact the secret, and include a "suggested skills" section? Open the doc in a fresh session and confirm it resumes the work with zero re-explaining.
 
-### graphify — build + verify output + structural question ([test/graphify_test.md](test/graphify_test.md))
+### graphify — build + before/after query cost ([skills/tests/graphify/SKILL.md](skills/tests/graphify/SKILL.md))
 
-Run `/graphify .` in any code repo. Confirm `graphify-out/GRAPH_REPORT.md`, `graph.json`, and `graph.html` were all written. Then ask a structural question — agent must answer from the saved graph, no source-file reads. Open `graph.html` in a browser for the visual proof.
+Run `/graphify .` in any code repo. Confirm `graphify-out/GRAPH_REPORT.md`, `graph.json`, and `graph.html` were all written. Then run `graphify explain`/`query`/`path` against the saved graph and compare the output size to the source files you'd otherwise have to read/grep — all local, instant, zero LLM cost. Open `graph.html` in a browser for the visual proof.
 
-### printing-press — single invocation + run-it ([test/printing_press_test.md](test/printing_press_test.md))
+### printing-press — single invocation + run-it ([skills/tests/printing-press/SKILL.md](skills/tests/printing-press/SKILL.md))
 
-Run `/generate-cli testtool`, then actually execute what it built: `--help`, `--json` (pipe through `jq`/`json.tool` to confirm it parses), and check exit codes. The proof is running the output, not reading it.
+Scaffolds a `skills-list` CLI, then actually executes it: `--help`, `--json` (pipe through `jq`/`json.tool` to confirm it parses), and exit codes. Also reports a before/after token-cost table and breakeven point. The proof is running and measuring the output, not reading it.
 
 ---
 

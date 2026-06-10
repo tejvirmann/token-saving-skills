@@ -4,12 +4,12 @@ caveman_test.py — measures caveman skill effectiveness in OpenCode.
 Runs each prompt twice via `opencode run` (a fresh session each time):
   1. plain — baseline response
   2. "/caveman <prompt>" — triggers the caveman command (.opencode/commands/caveman.md)
-Then compares word counts and saves results to results.md.
+Then compares word counts and saves results to skills/tests/results/caveman.md.
 
 No API key needed — uses your existing OpenCode auth.
 
 Usage:
-    python3 test/caveman_test.py
+    python3 skills/tests/caveman/caveman_test.py
 """
 
 import subprocess
@@ -85,8 +85,8 @@ def main():
     total_pct = round(total_saved / total_normal * 100) if total_normal else 0
 
     print(f"Total: {total_normal} → {total_caveman} words  ({total_pct}% reduction)")
-    _write_results(rows, total_normal, total_caveman, total_pct)
-    print("Results saved to test/results.md")
+    results_path = _write_results(rows, total_normal, total_caveman, total_pct)
+    print(f"Results saved to {results_path}")
 
 
 def _write_results(rows, total_normal, total_caveman, total_pct):
@@ -115,9 +115,12 @@ def _write_results(rows, total_normal, total_caveman, total_pct):
             f"{caveman_text}\n",
         ]
 
-    results_path = os.path.join(os.path.dirname(__file__), "results.md")
+    results_dir = os.path.join(os.path.dirname(__file__), "..", "results")
+    os.makedirs(results_dir, exist_ok=True)
+    results_path = os.path.join(results_dir, "caveman.md")
     with open(results_path, "w") as f:
         f.write("\n".join(lines))
+    return results_path
 
 
 if __name__ == "__main__":
